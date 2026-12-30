@@ -1,5 +1,9 @@
 /** English UI text, keyed by the Chinese source passed to tr(). Grouped by the file that uses a text first. */
 export const EN: Record<string, string> = {
+  "SSH 隧道": "SSH tunnel",
+  "未挂载独立数据盘": "No separate data volume is mounted",
+  "Mihomo · 只读监控": "Mihomo read-only monitoring",
+  "Mihomo 控制接口未连接": "Mihomo controller is offline",
   // punctuation used to join texts
   "，": ", ",
   "：": ": ",
@@ -1701,7 +1705,7 @@ export const EN: Record<string, string> = {
   "目录读取失败，已取消未提交操作": "Could not read folder. Pending actions canceled.",
   "当前目录已变为只读，已取消未提交操作": "This folder became read-only. Pending actions canceled.",
   // features/hardware/HardwarePortsSection.tsx
-  "背面 6 口 2.5G 物理网口": "6 rear 2.5G ports",
+
   "端口流量趋势": "Port traffic trend",
   "峰值": "Peak",
   "该端口暂无历史流量采样": "No traffic history for this port",

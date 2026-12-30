@@ -125,6 +125,7 @@ export interface ClientDevice {
 }
 
 export interface ApRadioNode {
+  source?: string;
   id: string;
   name: string;
   model: string;
@@ -363,7 +364,7 @@ export interface StorageDrive {
   name: string;
   model: string;
   busType: "Built-in" | "External";
-  interface: "M.2 NVMe" | "Internal SATA 3.0" | "USB 3.0 (nofail)";
+  interface: "eMMC" | "M.2 NVMe" | "Internal SATA 3.0" | "USB 3.0 (nofail)";
   mountPoint: string;
   filesystem: string;
   role: string;
@@ -451,6 +452,7 @@ export interface NetworkSnapshot {
   router: {
     model: string;
     cpuModel: string;
+    monitorOnly?: boolean;
     osVersion: string;
     kernelVersion: string;
     gatewayIp?: string;

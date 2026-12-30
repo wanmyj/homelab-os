@@ -259,7 +259,7 @@ export function normalizeClients(
         : band === "iot"
           ? "iot"
           : band === "5g"
-            ? "wifi-7"
+            ? rawApNodes.some((n) => n.source === "local" && n.id === uplinkNodeId) ? "wifi-6" : "wifi-7"
             : band === "2.4g"
               ? "wifi-6"
               : band === "vpn"
@@ -449,6 +449,7 @@ export function buildDynamicApNodes(
       return {
         id,
         name: cleanStr(raw.name) || id,
+        source: raw.source,
         model: cleanStr(raw.model),
         location: cleanStr(raw.location),
         ip: cleanStr(raw.ip),

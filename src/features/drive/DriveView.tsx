@@ -179,6 +179,7 @@ export interface DriveV5Props {
 
 export function DriveV5({ snap, section, onSelectSection }: DriveV5Props) {
   const dataDrives = useDataDrives(snap);
+  const systemOnly = dataDrives.length > 0 && dataDrives.every(isSystemOverlayDrive);
   const [usageRoot, setUsageRoot] = useState<"nvme" | "sata">("nvme");
   const [fileRoot, setFileRoot] = useState<"nvme" | "sata">("nvme");
   const [hdIdle, setHdIdle] = useState<HdIdleSummary | null>(null);
@@ -271,7 +272,7 @@ export function DriveV5({ snap, section, onSelectSection }: DriveV5Props) {
                 onOpenDriveFiles={openDriveFiles}
               />
 
-              <section className="u5-m-card flex flex-col gap-3 p-4 md:!rounded-none md:!border-0 md:!bg-transparent md:p-0 md:!shadow-none">
+              {!systemOnly && <section className="u5-m-card flex flex-col gap-3 p-4 md:!rounded-none md:!border-0 md:!bg-transparent md:p-0 md:!shadow-none">
                 <StorageDeepPanel
                   activeSection="usage"
                   selectedRoot={usageRoot}
@@ -287,18 +288,21 @@ export function DriveV5({ snap, section, onSelectSection }: DriveV5Props) {
                     </div>
                   }
                 />
-              </section>
+              </section>}
             </>
           )}
 
-          {section === "files" && (
+          {systemOnly && (section === "files" || section === "wake" || section === "smart") && (
+            <div className="text-[var(--u5-ink-2)]">{tr("未挂载独立数据盘")}</div>
+          )}
+          {!systemOnly && section === "files" && (
             <div className="flex flex-col gap-4">
               <DriveFilesRootSwitcher snap={snap} fileRoot={fileRoot} onSelectFileRoot={setFileRoot} />
               <DriveFileBrowser initialRoot={fileRoot} hideRootCards onRootRestored={syncFileRoot} />
             </div>
           )}
 
-          {section === "wake" && (
+          {!systemOnly && section === "wake" && (
             <section className="u5-m-card flex flex-col gap-3 p-4 md:!rounded-none md:!border-0 md:!bg-transparent md:p-0 md:!shadow-none">
               <div className="flex items-baseline gap-2.5">
                 <span className="text-[length:var(--u5-fs-md)] font-semibold text-[var(--u5-ink)]">{tr("休眠与唤醒")}</span>
@@ -307,7 +311,7 @@ export function DriveV5({ snap, section, onSelectSection }: DriveV5Props) {
             </section>
           )}
 
-          {section === "smart" && (
+          {!systemOnly && section === "smart" && (
             <section className="u5-m-card flex flex-col gap-3 p-4 md:!rounded-none md:!border-0 md:!bg-transparent md:p-0 md:!shadow-none">
               <div className="flex items-baseline gap-2.5">
                 <span className="text-[length:var(--u5-fs-md)] font-semibold text-[var(--u5-ink)]">{tr("SMART 健康")}</span>

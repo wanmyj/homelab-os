@@ -20,7 +20,7 @@ const (
 	ConfigDBFilename  = "homelab-config.db"
 	MetricsDBFilename = "homelab-metrics.db"
 
-	RetentionDays     = 90
+	RetentionDays     = 14
 	GranularityMinute = 60
 	GranularityHour   = 3600
 

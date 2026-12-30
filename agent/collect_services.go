@@ -64,6 +64,8 @@ func readHostServices() []HostServiceTelemetry {
 		{"tailscale", "Tailscale 外网救援"},
 		{"sqm", "SQM CAKE 防膨胀"},
 		{"dockerd", "Docker 引擎"},
+		{"samba4", "Samba4"},
+		{"nginx", "NGINX"},
 		{"uhttpd", "LuCI 管理后台"},
 		{"dropbear", "Dropbear SSH"},
 	}
@@ -75,7 +77,7 @@ func readHostServices() []HostServiceTelemetry {
 		}
 		running := false
 		if out, err := cmdCombinedTimeout(3*time.Second, initPath, "status"); err == nil {
-			if strings.Contains(strings.ToLower(string(out)), "running") {
+			if strings.TrimSpace(strings.ToLower(string(out))) == "running" {
 				running = true
 			}
 		}

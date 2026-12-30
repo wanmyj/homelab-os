@@ -57,7 +57,7 @@ type observeHandler struct {
 
 func (r observeRoutes) register(mux *http.ServeMux) {
 	a := r.a
-	router := a.life.cfg.DataDir == routerDataDir && installedRouter
+	router := a.life.cfg.DataDir == routerDataDir && installedRouter && !a.life.cfg.MonitorOnly
 	health := a.sub.health
 	if health == nil {
 		health = NewHealthHistory(a.life.cfg.DataDir, router)

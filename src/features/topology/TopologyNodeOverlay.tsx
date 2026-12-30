@@ -129,7 +129,7 @@ export function TopologyNodeOverlay({
                   clickable ? "cursor-pointer hover:scale-105" : "cursor-default"
                 }`}
               >
-                <TopologyNodeGlyph
+                {node.localRadio ? <Wifi size={34} /> : <TopologyNodeGlyph
                   kind={node.kind}
                   carrierId={node.carrierId}
                   ports={node.kind === "gateway" ? ports : undefined}
@@ -141,7 +141,7 @@ export function TopologyNodeOverlay({
                   badgeColor={node.badgeColor}
                   badgeIcon={node.badgeIcon}
                   count={node.collapsedCount}
-                />
+                />}
                 {!isSsidNode && (
                   <span className="mt-1 max-w-[108px] md:max-w-[144px] truncate whitespace-nowrap text-[length:var(--u5-fs-sm)] font-semibold text-[var(--u5-ink)] group-hover:text-[var(--u5-blue)]">
                     {narrow ? node.title.replace("Internet (WAN)", "WAN") : node.title}

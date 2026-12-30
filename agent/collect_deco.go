@@ -162,7 +162,13 @@ func (a *Agent) refreshAPClients() {
 	if _, ok := activeSite().DecoAP(); ok {
 		return
 	}
-	clients, ok := fetchXiaomiAPTrafficd(a.life.ctx)
+	var clients map[string]apClientInfo
+	var ok bool
+	if ap, found := activeSite().PrimaryAP(); found && ap.Source == "local" {
+		_, clients, ok = readLocalAP(a.life.ctx, ap)
+	} else {
+		clients, ok = fetchXiaomiAPTrafficd(a.life.ctx)
+	}
 	state := deco.Failed
 	if ok {
 		state = deco.OK
@@ -180,8 +186,22 @@ func (a *Agent) applyAPClients(clients map[string]apClientInfo, state deco.State
 	a.wireless.mu.Lock()
 	defer a.wireless.mu.Unlock()
 	if state == deco.OK {
+		now := time.Now()
+		dt := now.Sub(a.wireless.apLastOk).Seconds()
+		if dt > 0.2 && dt <= 60 {
+			for mac, current := range clients {
+				prev := a.wireless.apClients[mac]
+				if !current.StationCounters || !prev.StationCounters || current.Ifname != prev.Ifname ||
+					current.StationRX < prev.StationRX || current.StationTX < prev.StationTX {
+					continue
+				}
+				current.TxMbps = float64(current.StationRX-prev.StationRX) * 8 / 1e6 / dt
+				current.RxMbps = float64(current.StationTX-prev.StationTX) * 8 / 1e6 / dt
+				clients[mac] = current
+			}
+		}
 		a.wireless.apClients = clients
-		a.wireless.apLastOk = time.Now()
+		a.wireless.apLastOk = now
 		return
 	}
 	if a.wireless.apLastOk.IsZero() {

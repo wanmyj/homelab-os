@@ -22,7 +22,7 @@ import {
   fmtMbps,
   fmtUptimeZh,
 } from "../../components/v5/UniFiPrimitives";
-import { FreshnessBadge, IspHealthBar, type OverviewChartSeries } from "./OverviewWanSection";
+import { FreshnessBadge, IspHealthBar, storageSummary, type OverviewChartSeries } from "./OverviewWanSection";
 import { MobileActiveClientsSection, type SignalDot } from "./OverviewClientsSection";
 
 export interface OverviewMobileProps {
@@ -183,7 +183,7 @@ export function OverviewMobile({
             <span className="text-[var(--rate-up)]">↑ {fmtMbps(snap.router.wan1UpMbps)}</span>
             <span className="text-[var(--rate-down)]">↓ {fmtMbps(snap.router.wan1DownMbps)}</span>
           </div>
-          <span className="text-[length:var(--u5-fs-sm)] font-medium text-[var(--u5-ink-2)]">24h {fmtGb(total24hGb)}</span>
+          <span className="text-[length:var(--u5-fs-sm)] font-medium text-[var(--u5-ink-2)]">24h {!snap.mihomo.online && total24hGb === 0 ? "—" : fmtGb(total24hGb)}</span>
         </div>
 
         <DualAreaChart
@@ -297,8 +297,8 @@ export function OverviewMobile({
         <button type="button" onClick={onOpenDrive} className="flex min-h-[48px] w-full items-center justify-between px-4 py-2.5 text-left active:bg-[var(--u5-hover)]">
           <span className="text-[var(--u5-ink)]">{tr("存储与运行时间")}</span>
           <span className="u5-mono inline-flex items-center gap-1.5 text-[length:var(--u5-fs-base)] text-[var(--u5-ink-2)]">
-            <span>
-              {nvmeDrive?.tempC ? `${Math.round(nvmeDrive.tempC)}°C` : "—"}
+            <span className="text-right">
+              {storageSummary(nvmeDrive, true)}
               {sataDrive?.state === "standby" ? tr(" 休眠") : ""}  {fmtUptimeZh(snap.router.uptimeSec)}
             </span>
             <ChevronRight size={14} className="text-[var(--u5-ink-3)]" />

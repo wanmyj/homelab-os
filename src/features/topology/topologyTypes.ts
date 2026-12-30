@@ -43,6 +43,7 @@ export interface TopoNode {
   badgeIcon?: "personal" | "media" | "iot" | "wired" | "wifi";
   kind: "isp" | "gateway" | "switch" | "ap" | "mesh" | "ssid" | DeviceKind;
   carrierId?: string;
+  localRadio?: boolean;
   rxMbps?: number;
   txMbps?: number;
   online: boolean;

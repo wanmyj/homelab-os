@@ -1,0 +1,9 @@
+#!/bin/sh /etc/rc.common
+START=93
+start() {
+  local root=/sys/fs/cgroup
+  for c in cpu memory pids; do
+    grep -qw "$c" "$root/cgroup.controllers" || return 1
+  done
+  echo '+cpu +memory +pids' > "$root/cgroup.subtree_control"
+}

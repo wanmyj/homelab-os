@@ -22,6 +22,7 @@ import (
 const AgentVersion = "1.0.0"
 
 type Config struct {
+	MonitorOnly  bool
 	ListenAddr   string
 	StaticDir    string
 	DataDir      string
@@ -186,11 +187,13 @@ func main() {
 	flag.StringVar(&cfg.DockerSocket, "docker-sock", "/var/run/docker.sock", "Docker unix socket path")
 	flag.StringVar(&cfg.MihomoURL, "mihomo-url", "http://127.0.0.1:9090", "Mihomo external controller URL")
 	flag.StringVar(&cfg.MihomoSecret, "mihomo-secret", os.Getenv("MIHOMO_SECRET"), "Mihomo external controller secret")
+	flag.BoolVar(&cfg.MonitorOnly, "monitor-only", false, "Disable network changes and policy enforcement")
 	flag.Parse()
 
 	if err := prepareRouter(cfg); err != nil {
 		log.Fatalf("router resource protection: %v", err)
 	}
+	rescueCfg.ReadOnly = cfg.MonitorOnly
 	agent := NewAgent(cfg)
 	if installedRouter {
 		agent.startWorker(func() {

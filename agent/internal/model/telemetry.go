@@ -112,6 +112,9 @@ type TrafficTotals struct {
 }
 
 type SystemTelemetry struct {
+	CPUModel       string               `json:"cpuModel,omitempty"`
+	MonitorOnly    bool                 `json:"monitorOnly,omitempty"`
+	RoutedWAN      bool                 `json:"routedWan,omitempty"`
 	Host           string               `json:"host"`
 	OSVersion      string               `json:"osVersion"`
 	KernelVersion  string               `json:"kernelVersion"`

@@ -240,6 +240,7 @@ function makeApNode(branch: ApBranchModel, x: number, y: number): TopoNode {
     title: branch.ap.name || branch.ap.id,
     subtitle: branch.ap.location || undefined,
     kind: branch.isMesh ? "mesh" : "ap",
+    localRadio: branch.ap.source === "local",
     rxMbps: branch.rxMbps,
     txMbps: branch.txMbps,
     online: branch.ap.online,

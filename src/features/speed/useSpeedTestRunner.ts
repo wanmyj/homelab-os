@@ -237,6 +237,7 @@ function openProxySpeedStream(target: string, cb: StreamCallbacks) {
 }
 
 async function executeLanSpeedTest(
+  viaTunnel: boolean,
   ctrl: AbortController,
   abortRef: React.MutableRefObject<AbortController | null>,
   setLive: React.Dispatch<React.SetStateAction<LiveMeasurements>>,
@@ -396,7 +397,7 @@ async function executeLanSpeedTest(
       ...(dlLastError || ulLastError ? {} : { downBytes: dlBytes, upBytes: ulBytes }),
       latencyMs: avgPing,
       jitterMs: jitter,
-      target: tr("内网直连"),
+      target: viaTunnel ? tr("SSH 隧道") : tr("内网直连"),
       source: "browser-lan",
       downSamples: dlPoints,
       upSamples: ulPoints,
@@ -422,10 +423,12 @@ async function executeLanSpeedTest(
 }
 
 export function useSpeedTestRunner({
+  viaTunnel = false,
   mode,
   proxyGroups,
   onRunningChange,
 }: {
+  viaTunnel?: boolean;
   mode: SpeedMode;
   proxyGroups: ProxyGroup[];
   onRunningChange?: (running: boolean) => void;
@@ -517,9 +520,9 @@ export function useSpeedTestRunner({
       abortRef.current = ctrl;
       setLive(EMPTY_LIVE);
       setRunState({ running: true, stage: "ping", errorMsg: null, phaseText: tr("探测内网延迟…") });
-      void executeLanSpeedTest(ctrl, abortRef, setLive, setRunState, reloadHistory);
+      void executeLanSpeedTest(viaTunnel, ctrl, abortRef, setLive, setRunState, reloadHistory);
     }
-  }, [mode, selectedProxyNode, proxyNodes, stopTest, reloadHistory]);
+  }, [mode, selectedProxyNode, proxyNodes, stopTest, reloadHistory, viaTunnel]);
 
   return {
     stage: runState.stage,

@@ -259,7 +259,7 @@ export function MobileDriveSelector({
             key={d.id}
             type="button"
             onClick={() => onSelect(rootKey)}
-            onDoubleClick={onDoubleOpen ? () => onDoubleOpen(d) : undefined}
+            onDoubleClick={!isSystemOverlayDrive(d) && onDoubleOpen ? () => onDoubleOpen(d) : undefined}
             aria-pressed={isSelected}
             className={`flex min-w-0 flex-col gap-2 rounded-[var(--u5-r-panel)] border bg-[var(--u5-surface)] p-3 text-left transition ${
               isSelected
@@ -297,7 +297,7 @@ export function MobileDriveSelector({
 
             <div className="min-w-0">
               <div className={`truncate text-[length:var(--u5-fs-base)] font-semibold leading-tight ${isSelected ? "text-[var(--u5-blue)]" : "text-[var(--u5-ink)]"}`}>
-                {isNvme ? "NVMe M.2" : 'SATA 2.5"'}
+                {d.interface === "eMMC" ? "eMMC" : isNvme ? "NVMe M.2" : 'SATA 2.5"'}
               </div>
               <div className="u5-mono mt-0.5 truncate text-[length:var(--u5-fs-xs)] text-[var(--u5-ink-3)]" title={d.model || d.mountPoint || d.interface}>
                 {shortModel}
@@ -360,13 +360,13 @@ export function DesktopDriveBayGrid({
         const rootKey = getDriveRootKey(d);
         const isActiveUsage = usageRoot === rootKey;
         const isNvme = d.interface.toLowerCase().includes("nvme") || idx === 0;
-        const slotLabel = isNvme ? tr("槽位 {0} / NVMe M.2", idx + 1) : tr("槽位 {0} / SATA 2.5\"", idx + 1);
+        const slotLabel = d.interface === "eMMC" ? d.name : isNvme ? tr("槽位 {0} / NVMe M.2", idx + 1) : tr("槽位 {0} / SATA 2.5\"", idx + 1);
         return (
           <div
             key={d.id}
             onClick={() => onSelectUsageRoot(rootKey)}
-            onDoubleClick={() => onOpenDriveFiles(d)}
-            title={tr("单击切换空间分析，双击进入文件浏览")}
+            onDoubleClick={isSystemOverlayDrive(d) ? undefined : () => onOpenDriveFiles(d)}
+            title={isSystemOverlayDrive(d) ? d.name : tr("单击切换空间分析，双击进入文件浏览")}
             className={`flex cursor-pointer select-none flex-col gap-2 rounded-[var(--u5-r-panel)] border bg-[var(--u5-surface)] px-4 py-3 transition ${
               isActiveUsage
                 ? "border-[var(--u5-blue)]"
@@ -407,7 +407,7 @@ export function DesktopDriveBayGrid({
                 </div>
               </div>
               <div className="flex shrink-0 items-center justify-end">
-                {isNvme ? (
+                {d.interface === "eMMC" ? <span className="u5-mono">{d.filesystem}</span> : isNvme ? (
                   <div className="h-[28px] w-[102px]">
                     <NvmeM2CadWireframe />
                   </div>
@@ -451,7 +451,7 @@ export function DesktopDriveBayGrid({
                   <span className="truncate">{d.mountPoint || d.interface}</span>
                 )}
               </div>
-              <button
+              {!isSystemOverlayDrive(d) && <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
@@ -461,7 +461,7 @@ export function DesktopDriveBayGrid({
               >
                 <FolderOpen size={12} />
                 {tr("文件浏览")}
-              </button>
+              </button>}
             </div>
           </div>
         );
@@ -501,7 +501,7 @@ export function DesktopDriveSlimSwitcher({
           >
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex shrink-0 items-center justify-center">
-                {isNvme ? (
+                {d.interface === "eMMC" ? <span className="u5-mono">{d.filesystem}</span> : isNvme ? (
                   <div className="h-[18px] w-[66px]">
                     <NvmeM2CadWireframe />
                   </div>

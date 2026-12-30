@@ -49,6 +49,9 @@ func routerStorageMountForSite(site *config.SiteConfig, dataDir string) string {
 	if site == nil {
 		return ""
 	}
+	if site.RouterDataDirPath() == dataDir && site.OverlayStorageMount() != "" && site.PrimaryStorageMount() == "" {
+		return filepath.Clean(site.OverlayStorageMount())
+	}
 	if p := strings.TrimSpace(site.PrimaryStorageMount()); p != "" {
 		return filepath.Clean(p)
 	}

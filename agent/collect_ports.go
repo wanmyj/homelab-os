@@ -30,8 +30,16 @@ func readSysfsPorts(wanPort string) ([]rawPortRead, map[string]bool) {
 	reads := make([]rawPortRead, 0, 6)
 	present := make(map[string]bool, 6)
 	names := make([]string, 0, 7)
-	for i := 0; i < 6; i++ {
-		names = append(names, fmt.Sprintf("eth%d", i))
+	if site := activeSite(); site != nil && len(site.PhysicalPorts) > 0 {
+		for _, name := range site.PhysicalPorts {
+			if regexpIface(name) && name != "." && name != ".." {
+				names = append(names, name)
+			}
+		}
+	} else {
+		for i := 0; i < 6; i++ {
+			names = append(names, fmt.Sprintf("eth%d", i))
+		}
 	}
 	if regexpIface(wanPort) && wanPort != "." && wanPort != ".." {
 		names = append(names, wanPort)
@@ -105,6 +113,13 @@ func (a *Agent) refreshWANStatus() {
 	a.cache.wanPortMissing = missing
 }
 
+func (a *Agent) wanCounterDevice(wan gw.WANStatus) string {
+	if site := a.siteConfig(); site != nil && site.UseRoutedWAN && wan.Proto == "pppoe" && regexpIface(wan.L3Device) {
+		return wan.L3Device
+	}
+	return wan.Port()
+}
+
 func (a *Agent) samplePortsNow() {
 	// Read all /sys/class/net files completely OUTSIDE domain locks so slow NIC/sysfs calls never block telemetry.
 	a.cache.mu.RLock()
@@ -113,12 +128,14 @@ func (a *Agent) samplePortsNow() {
 		wan = gw.WANStatus{}
 	}
 	a.cache.mu.RUnlock()
-	reads, present := readSysfsPorts(wan.Port())
+	counter := a.wanCounterDevice(wan)
+	reads, present := readSysfsPorts(counter)
 	applyPortReads(a, reads, present, time.Now(), wan)
 }
 
 func applyPortReads(a *Agent, reads []rawPortRead, present map[string]bool, now time.Time, wan gw.WANStatus) {
-	wanPort := wan.Port()
+	physicalWAN := wan.Port()
+	wanPort := a.wanCounterDevice(wan)
 	ports := make([]PortTelemetry, 0, len(reads))
 	histSamples := make([]portSampleInput, 0, len(reads))
 
@@ -141,7 +158,7 @@ func applyPortReads(a *Agent, reads []rawPortRead, present map[string]bool, now 
 	}
 	for _, rd := range reads {
 		linkUp := rd.state == "up"
-		if rd.name == wanPort && wan.Device == "" && rd.state == "unknown" {
+		if rd.name == wanPort && (wan.Device == "" || wanPort != physicalWAN) && rd.state == "unknown" {
 			linkUp = wan.Up
 		}
 		var rxMbps, txMbps float64
@@ -198,6 +215,9 @@ func applyPortReads(a *Agent, reads []rawPortRead, present map[string]bool, now 
 			}
 		}
 
+		if rd.name == wanPort && wanPort != physicalWAN {
+			continue
+		}
 		status := "down"
 		if linkUp {
 			if rd.speed >= 2500 {
@@ -222,7 +242,7 @@ func applyPortReads(a *Agent, reads []rawPortRead, present map[string]bool, now 
 		}
 		ports = append(ports, PortTelemetry{
 			ID:         rd.name,
-			WAN:        rd.name == wanPort,
+			WAN:        rd.name == physicalWAN,
 			Status:     status,
 			SpeedMbps:  speedPtr,
 			Duplex:     rd.duplex,

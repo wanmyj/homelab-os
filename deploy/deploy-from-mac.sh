@@ -19,6 +19,9 @@ check_arguments() {
     echo "Usage: $0 <ssh-host> [--init]" >&2
     exit 2
   fi
+  if [[ "$app" == /root/hl-home && "$mount_point" == /overlay ]]; then
+    return 0
+  fi
   if [[ ! "$app" =~ $safe || ! "$mount_point" =~ $safe || "$app" != "$mount_point"/* || "$app/" == */../* ]]; then
     echo "HL_APP_DIR must be a plain absolute path below HL_DATA_MOUNT" >&2
     exit 2
@@ -39,14 +42,26 @@ detect_architecture() {
 
 build_gateway() {
   cd "$ROOT_DIR"
-  pnpm test
-  (cd agent && go vet ./...)
-  pnpm build
+  if [[ "${OS:-}" == Windows_NT ]]; then
+    # The backend uses Linux syscalls, and the shell fixtures require POSIX paths.
+    node --test $(find tests -name '*.test.mjs' ! -name deploy.test.mjs)
+    (cd agent && GOOS=linux GOARCH="$arch" CGO_ENABLED=0 go vet ./...)
+  else
+    pnpm test
+    (cd agent && go vet ./...)
+  fi
+  if [[ "${OS:-}" == Windows_NT ]]; then
+    node node_modules/typescript/bin/tsc --noEmit
+    node node_modules/vite/bin/vite.js build
+  else
+    pnpm build
+  fi
   mkdir -p deploy/bin
-  (cd agent && CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags="-s -w" -o "$binary" .)
+  (cd agent && CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags="-s -w" -o "../deploy/bin/homelab-agent-linux-$arch" .)
 }
 
 initialize_gateway() {
+  cd "$ROOT_DIR"
   # Refuse to touch the gateway until the parts only its owner can provide exist.
   ssh "$target" "set -e
     for tool in curl flock jsonfilter nft sha256sum; do
@@ -72,42 +87,35 @@ initialize_gateway() {
     read -rsp "New console password: " password; echo
     read -rsp "Repeat: " again; echo
     if [[ -z "$password" || "$password" != "$again" ]]; then echo "The passwords are empty or differ" >&2; return 1; fi
-    scp -O "$binary" "$target:$app/.init-auth"
+    scp -O "deploy/bin/homelab-agent-linux-$arch" "$target:$app/.init-auth"
     printf '%s' "$password" | ssh "$target" "chmod 700 '$app/.init-auth' && '$app/.init-auth' --init-auth -out '$app/auth.json'; code=\$?; rm -f '$app/.init-auth'; exit \$code"
   fi
   sed "s#$default_app#$app#g" "$ROOT_DIR/deploy/homelab-agent.init" | ssh "$target" "cat > /etc/init.d/homelab-agent"
-  scp -O "$ROOT_DIR/deploy/docker-compose.yml" \
-    "$ROOT_DIR/deploy/Caddyfile" \
-    "$ROOT_DIR/deploy/.env.example" \
-    "$ROOT_DIR/deploy/ha-configuration.snippet.yaml" \
+  scp -O "deploy/docker-compose.yml" \
+    "deploy/Caddyfile" \
+    "deploy/.env.example" \
+    "deploy/ha-configuration.snippet.yaml" \
     "$target:$app/deploy/"
 
   ssh "$target" 'set -e
   chmod +x /etc/init.d/homelab-agent
   # Not enabled here: deploy_gateway does that once the new version is verified.
 
-  # 1. Persist homelab-agent across sysupgrade (keep settings)
-  for p in /usr/local/bin/homelab-agent /etc/init.d/homelab-agent /etc/rc.d/S95homelab-agent; do
-    grep -qxF "$p" /etc/sysupgrade.conf 2>/dev/null || echo "$p" >> /etc/sysupgrade.conf
-  done
-
-  # 2. Raise the conntrack ceiling to 262144. A higher value stays as it is.
-  current=$(cat /proc/sys/net/netfilter/nf_conntrack_max 2>/dev/null || echo 0)
-  saved=$(sed -n "s/^net.netfilter.nf_conntrack_max=\([0-9][0-9]*\)$/\1/p" /etc/sysctl.conf 2>/dev/null | tail -n 1)
-  if [ "$current" -lt 262144 ] && [ "${saved:-0}" -lt 262144 ]; then
-    sed -i "/^net.netfilter.nf_conntrack_max=/d" /etc/sysctl.conf 2>/dev/null || true
-    echo "net.netfilter.nf_conntrack_max=262144" >> /etc/sysctl.conf
-    sysctl -w net.netfilter.nf_conntrack_max=262144 >/dev/null 2>&1 || true
-  fi
+  # Persist only our own services, without changing global sysupgrade settings.
+  printf "%s\n" /usr/local/bin/homelab-agent /etc/init.d/homelab-agent /etc/rc.d/S95homelab-agent /etc/init.d/homelab-cgroups /etc/rc.d/S93homelab-cgroups > /lib/upgrade/keep.d/homelab-agent
   '
 }
 
 deploy_gateway() {
   local sha stage version install_mode=routine
   if [[ "${1:-}" == --init ]]; then install_mode=precutover; fi
-  version=$(node -p 'require(process.argv[1]).version' "$ROOT_DIR/package.json")
+  version=$(node -p 'require("./package.json").version')
   [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 1
-  sha=$(shasum -a 256 "$binary" | awk '{print $1}')
+  if command -v sha256sum >/dev/null; then
+    sha=$(sha256sum "$binary" | awk '{print $1}')
+  else
+    sha=$(shasum -a 256 "$binary" | awk '{print $1}')
+  fi
   stage=$(ssh "$target" "set -e; grep -q ' $mount_point ' /proc/mounts; cd '$app'; mktemp -d .release.XXXXXX")
   [[ "$stage" =~ ^\.release\.[a-zA-Z0-9]+$ ]] || return 1
   COPYFILE_DISABLE=1 tar --no-xattrs -czf - -C "$ROOT_DIR" dist "deploy/bin/homelab-agent-linux-$arch" deploy/homelab-guardian.init |

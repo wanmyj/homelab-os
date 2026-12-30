@@ -75,6 +75,9 @@ type RoomMapping struct {
 // SiteConfig holds all deployment-specific network, hardware, and room topology settings.
 // Loaded from <DataDir>/site.json; defaults are strictly neutral and fail-closed with zero private values.
 type SiteConfig struct {
+	CPUModel         string                 `json:"cpuModel,omitempty"`
+	PhysicalPorts    []string               `json:"physicalPorts,omitempty"`
+	UseRoutedWAN     bool                   `json:"useRoutedWan,omitempty"`
 	HostName         string                 `json:"hostName,omitempty"`
 	RouterLabel      string                 `json:"routerLabel,omitempty"`
 	GatewayIP        string                 `json:"gatewayIp,omitempty"`

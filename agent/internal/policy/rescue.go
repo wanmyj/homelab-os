@@ -27,6 +27,7 @@ import (
 
 // RescueConfig supplies runtime callbacks for the LAN rescue HTTPS listener.
 type RescueConfig struct {
+	ReadOnly        bool
 	Host            func() string
 	Site            func() *config.SiteConfig
 	GuardianAlive   func() bool
@@ -135,9 +136,9 @@ const rescueHTML = `<!doctype html><html lang="{{t "zh-Hans" "en"}}"><meta chars
 <title>{{t "HomeLab 恢复" "HomeLab Recovery"}}</title><style>body{font:16px system-ui;margin:12vh auto;max-width:26rem;padding:1rem;color-scheme:light dark}h1{font-size:22px}button{border-radius:24px;background:#006fff;color:white;font:inherit;border:0;padding:12px 22px}</style>
 <h1>{{t "HomeLab 恢复" "HomeLab Recovery"}}</h1><p>{{t "独立保护" "Independent guard"}} {{if .Alive}}{{t "正常" "OK"}}{{else}}{{t "未就绪" "not ready"}}{{end}}</p>
 {{if .Error}}<p>{{t "恢复记录异常，请检查网关" "Recovery record error. Check the gateway."}}</p>{{else if .Change.Manual}}<p>{{t "原配置已写回，服务需人工检查" "Previous config restored. Check the service manually."}}</p>{{else if .Change.Restoring}}<p>{{t "正在还原" "Reverting"}} {{.Change.Name}}</p>{{else if .Change.Ready}}<p>{{.Change.Name}} / {{.Change.Remaining}} {{t "秒" "s"}}</p>
-<form action="/undo" method="post"><input type="hidden" name="id" value="{{.Change.ID}}"><button type="submit">{{t "撤销网络变更" "Undo network change"}}</button></form>{{else if .Change.ID}}<p>{{t "正在校验或还原" "Checking or reverting"}} {{.Change.Name}}</p>{{else}}<p>{{t "没有待确认的网络变更" "No pending network change"}}</p>{{end}}
+{{if not .ReadOnly}}<form action="/undo" method="post"><input type="hidden" name="id" value="{{.Change.ID}}"><button type="submit">{{t "撤销网络变更" "Undo network change"}}</button></form>{{end}}{{else if .Change.ID}}<p>{{t "正在校验或还原" "Checking or reverting"}} {{.Change.Name}}</p>{{else}}<p>{{t "没有待确认的网络变更" "No pending network change"}}</p>{{end}}
 {{if .Ctl.Unknown}}<p>{{t "设备限制状态未知" "Device restriction state unknown"}}</p>{{else if .Ctl.Limits}}<p>{{t "受限设备" "Restricted devices:"}} {{.Ctl.Limits}}{{t " 台" ""}}</p>{{end}}{{if .Ctl.Note}}<p>{{note .Ctl.Note}}</p>{{end}}
-{{if or .Ctl.Limits .Ctl.Unknown .Ctl.Note}}<form action="/clear" method="post"><button type="submit">{{t "解除全部设备限制" "Lift all device restrictions"}}</button></form>{{end}}</html>`
+{{if .ReadOnly}}<p>{{t "只读监控模式" "Read-only monitoring"}}</p>{{else if or .Ctl.Limits .Ctl.Unknown .Ctl.Note}}<form action="/clear" method="post"><button type="submit">{{t "解除全部设备限制" "Lift all device restrictions"}}</button></form>{{end}}</html>`
 
 // RescueHandler returns the HTTP handler for the local LAN TLS rescue page.
 func RescueHandler(s *safeops.Store, cfg RescueConfig) http.Handler {
@@ -159,6 +160,10 @@ func RescueHandler(s *safeops.Store, cfg RescueConfig) http.Handler {
 			defer func() { <-slots }()
 		default:
 			httpx.WriteAPIError(w, http.StatusServiceUnavailable, httpx.CodeBusy, "busy")
+			return
+		}
+		if cfg.ReadOnly && r.Method != http.MethodGet {
+			httpx.WriteAPIError(w, http.StatusForbidden, httpx.CodeForbidden, "read-only")
 			return
 		}
 		if r.URL.Path == "/clear" && r.Method == http.MethodPost {
@@ -196,10 +201,10 @@ func RescueHandler(s *safeops.Store, cfg RescueConfig) http.Handler {
 		alive := cfg.GuardianAlive != nil && cfg.GuardianAlive()
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_ = rescuePages[prefersEnglish(r)].Execute(w, struct {
-			Alive, Error bool
-			Change       safeops.Pending
-			Ctl          View
-		}{alive, err != nil, p, RescueView()})
+			Alive, Error, ReadOnly bool
+			Change                 safeops.Pending
+			Ctl                    View
+		}{alive, err != nil, cfg.ReadOnly, p, RescueView()})
 	})
 }
 

@@ -61,6 +61,7 @@ export function HardwarePortsSection({
   const [chassisManual, setChassisManual] = useState(false);
   const [selectedFrontPort, setSelectedFrontPort] = useState<string>("HDMI");
 
+  const hasDSA = ports.some((port) => /^lan\d+$/i.test(port.id));
   const peakUp = activePortChart.up.length > 0 ? Math.max(...activePortChart.up) : 0;
   const peakDown = activePortChart.down.length > 0 ? Math.max(...activePortChart.down) : 0;
   const chartLabels =
@@ -73,7 +74,7 @@ export function HardwarePortsSection({
       {!compact && (
         <div className="flex flex-col gap-0.5">
           <span className="whitespace-nowrap text-[length:var(--u5-fs-md)] font-semibold text-[var(--u5-ink)]">
-            BKHD H31XF-N150
+            {snap.router.model}
           </span>
           <div className="u5-mono truncate text-[length:var(--u5-fs-xs)] text-[var(--u5-ink-3)]">
             {snap.router.cpuModel} / {snap.router.osVersion}
@@ -81,7 +82,7 @@ export function HardwarePortsSection({
         </div>
       )}
 
-      <div className="u5-n150-stage relative flex h-[210px] w-full items-center justify-center overflow-hidden sm:h-[250px] lg:h-[260px] [&_.bk-drawing]:!my-0 [&_.bk-drawing]:shrink-0">
+      {!hasDSA && <div className="u5-n150-stage relative flex h-[210px] w-full items-center justify-center overflow-hidden sm:h-[250px] lg:h-[260px] [&_.bk-drawing]:!my-0 [&_.bk-drawing]:shrink-0">
         <N150Chassis
           view={chassisView}
           manual={chassisManual}
@@ -100,7 +101,7 @@ export function HardwarePortsSection({
           online={true}
           rpm={fan?.rpm ?? snap.router.fanRpm}
         />
-      </div>
+      </div>}
 
       <div className="flex flex-col gap-2">
         {chassisView === "front" ? (
@@ -113,7 +114,7 @@ export function HardwarePortsSection({
             />
           </div>
         ) : (
-          <div className="grid min-h-[84px] w-full grid-cols-6 items-center gap-1.5 lg:hidden" role="group" aria-label={tr("背面 6 口 2.5G 物理网口")}>
+          <div className={`grid min-h-[84px] w-full grid-cols-6 items-center gap-1.5 ${hasDSA ? "" : "lg:hidden"}`} role="group" aria-label={tr("网关与网口")}>
             {ports.map((p) => {
               const isSelected = activePort?.id === p.id;
               const up = p.status !== "down";
@@ -312,7 +313,7 @@ export function PortLinkTableSection({
                     <span className="font-medium text-[var(--u5-ink)]">{p.role}</span>
                     <PortPeerIcon port={p} size={20} />
                     <span className="w-0 flex-1 truncate text-[length:var(--u5-fs-sm)] text-[var(--u5-ink-3)]" title={portPeerName(p)}>
-                      {portPeerName(p) || tr("未接入")}
+                      {portPeerName(p) || (p.status === "down" ? tr("未接入") : "—")}
                     </span>
                   </div>
                 </td>

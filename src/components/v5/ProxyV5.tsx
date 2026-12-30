@@ -27,6 +27,7 @@ interface ProxyV5Props {
 const BASE_SNAP = createLiveBaseSnapshot();
 
 const selectProxySlice = (s: TelemetryState) => ({
+  router: s.snap.router,
   mihomo: s.snap.mihomo,
   proxyGroups: s.snap.proxyGroups,
   flows: s.snap.flows,
@@ -95,6 +96,15 @@ export function ProxyV5({
     setFlowQuery(query);
     onSubTabChange("flows");
   };
+
+  if (snap.router.monitorOnly && !snap.mihomo.online) {
+    return (
+      <div role="tabpanel" className="flex flex-col gap-2 p-6">
+        <span className="u5-sec-title">{tr("Mihomo 控制接口未连接")}</span>
+        <span>{snap.mihomo.version}</span>
+      </div>
+    );
+  }
 
   if (subTab === "flows") {
     return (

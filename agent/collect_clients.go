@@ -51,6 +51,14 @@ func (a *Agent) readClients(connsByIP map[string]int) []ClientTelemetry {
 	byMAC, hasDhcpLease := readDHCPLeases(staticMACs, apSnapshot, connsByIP)
 	neighReachable, neighFailed, ipClaims := mergeIPv4Neighbors(byMAC, staticMACs, apSnapshot, connsByIP, a.siteConfig())
 	nextIPConflicts := detectIPConflicts(byMAC, ipClaims)
+	if ap, ok := a.siteConfig().PrimaryAP(); ok && ap.Source == "local" {
+		// A station can be associated before it gets a lease or with IPv6 only.
+		for mac, station := range apSnapshot {
+			if byMAC[mac] == nil && station.Online && !a.siteConfig().IsInfraMAC(mac) {
+				byMAC[mac] = &ClientTelemetry{MAC: mac, Interface: station.Ifname}
+			}
+		}
+	}
 	bestByIP := selectBestClientsByIP(byMAC, apSnapshot, hasDhcpLease, neighReachable, neighFailed)
 
 	list, nextIPToName, nextIPToMac, nextMacToIPv4 := buildClientsAndIPv4Maps(a, byMAC, bestByIP, apSnapshot, neighReachable)
@@ -371,7 +379,7 @@ func buildClientsAndIPv4Maps(
 	nextMacToIPv4 := make(map[string]string, len(byMAC))
 
 	for mac, c := range byMAC {
-		if bestByIP[c.IP] != mac {
+		if c.IP != "" && bestByIP[c.IP] != mac {
 			continue
 		}
 		c.Model = a.clients.clientModels[mac]
@@ -379,6 +387,9 @@ func buildClientsAndIPv4Maps(
 			c.Alias = alias
 		}
 		if ap, ok := apSnapshot[mac]; ok {
+			if ap.Ifname != "" {
+				c.Interface = ap.Ifname
+			}
 			c.UplinkNode = ap.UplinkNode
 			c.Band = ap.Band
 			c.SSID = ap.SSID

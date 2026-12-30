@@ -549,7 +549,7 @@ func buildAPNodesTelemetry(site *config.SiteConfig, clients []ClientTelemetry, p
 		}
 	}
 	source := ""
-	if ap, ok := site.DecoAP(); ok {
+	if ap, ok := site.PrimaryAP(); ok {
 		source = ap.Source
 	}
 	out := make([]APNodeTelemetry, 0, len(site.APNodes))
@@ -630,6 +630,17 @@ func buildAPNodesTelemetry(site *config.SiteConfig, clients []ClientTelemetry, p
 			ClientsWired:      cWired,
 			Online:            (matched != nil && matched.Online) || (c5+c24+cIot+cWired) > 0,
 			Source:            source,
+		}
+		if cfgAP.Source == "local" {
+			node.Online = len(radios) > 0
+			for _, radio := range radios {
+				switch radio.Band {
+				case "5 GHz":
+					node.Clients5g = radio.ClientsCount
+				case "2.4 GHz":
+					node.Clients24g = radio.ClientsCount
+				}
+			}
 		}
 		if !cfgAP.IsMesh {
 			node.Channel5g = ch5g

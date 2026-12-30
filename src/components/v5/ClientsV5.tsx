@@ -37,6 +37,7 @@ const BASE_SNAP = createLiveBaseSnapshot();
 const selectClientsSlice = (s: TelemetryState) => ({
   clients: s.snap.clients,
   apNodes: s.snap.apNodes,
+  mihomo: s.snap.mihomo,
   ports: s.snap.ports,
   flows: s.snap.flows,
   flowsFreshness: s.snap.flowsFreshness,
@@ -67,6 +68,7 @@ export function ClientsV5({
         ...BASE_SNAP,
         clients: storeSlice.clients,
         apNodes: storeSlice.apNodes,
+        mihomo: storeSlice.mihomo,
         ports: storeSlice.ports,
         flows: storeSlice.flows,
         flowsFreshness: storeSlice.flowsFreshness,
@@ -97,8 +99,8 @@ export function ClientsV5({
 
   const managedClient = useCallback(
     (c: ClientDevice) =>
-      c.fixedIp || c.internetPaused || c.scheduleEnabled || managedMacs.has(c.mac?.toUpperCase()),
-    [managedMacs],
+      (!snap.router.monitorOnly && c.fixedIp) || c.internetPaused || c.scheduleEnabled || managedMacs.has(c.mac?.toUpperCase()),
+    [managedMacs, snap.router.monitorOnly],
   );
 
   const activeClient: ClientDevice | null = useMemo(

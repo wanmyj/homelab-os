@@ -157,6 +157,14 @@ func Run() error {
 	if err := enter(); err != nil {
 		return err
 	}
+	if os.Getenv("HOMELAB_MONITOR_ONLY") == "1" {
+		for {
+			if err := mark("alive", "ok"); err != nil {
+				return err
+			}
+			time.Sleep(time.Second)
+		}
+	}
 	store := safeops.Installed(Restore)
 	store.OnRestored = publishRestore
 	// Heat protection must still run if an init script blocks or can't be reloaded.

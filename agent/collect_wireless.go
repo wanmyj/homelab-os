@@ -522,7 +522,13 @@ func (a *Agent) refreshRadios(force bool) ([]RadioTelemetry, string) {
 	}
 	a.wireless.mu.Unlock()
 
-	radios, ok := fetchXiaomiAPRadios(a.life.ctx)
+	var radios []RadioTelemetry
+	var ok bool
+	if ap, found := activeSite().PrimaryAP(); found && ap.Source == "local" {
+		radios, _, ok = readLocalAP(a.life.ctx, ap)
+	} else {
+		radios, ok = fetchXiaomiAPRadios(a.life.ctx)
+	}
 	a.wireless.mu.Lock()
 	a.wireless.radiosChecked = time.Now()
 	var apSnap map[string]apClientInfo

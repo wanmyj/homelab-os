@@ -124,7 +124,9 @@ function ProxyOverviewRail({
           </span>
         </div>
 
-        <SafeModePicker mode={snap.mihomo.mode} onConfirmMode={(next) => void onChangeMode(next)} />
+        {snap.router.monitorOnly ? (
+          <span>{snap.mihomo.online ? tr("Mihomo · 只读监控") : tr("Mihomo 控制接口未连接")}</span>
+        ) : <SafeModePicker mode={snap.mihomo.mode} onConfirmMode={(next) => void onChangeMode(next)} />}
 
         <div className="flex flex-col text-[length:var(--u5-fs-sm)]">
           <div className="flex items-center justify-between py-[3px]">

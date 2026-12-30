@@ -36,6 +36,8 @@ export {
 
 const selectSpeedSlice = (s: TelemetryState) => ({
   wanOnline: s.snap.wanOnline,
+  monitorOnly: s.snap.router.monitorOnly,
+  model: s.snap.router.model,
   proxyGroups: s.snap.proxyGroups,
   usNodes: s.snap.usNodes,
   ispDisplay: s.snap.router.ispDisplay,
@@ -100,7 +102,8 @@ export function SpeedV5({ snap, mode, modePicker, onRunningChange }: SpeedV5Prop
     };
   }, [mode, snap, proxyGroups.length]);
 
-  const runner = useSpeedTestRunner({ mode, proxyGroups, onRunningChange });
+  const viaTunnel = snap?.router.monitorOnly ?? storeSlice.monitorOnly;
+  const runner = useSpeedTestRunner({ mode, proxyGroups, onRunningChange, viaTunnel });
   const { running } = runner;
   useDeferPageUpdate(running);
 
@@ -131,7 +134,7 @@ export function SpeedV5({ snap, mode, modePicker, onRunningChange }: SpeedV5Prop
             icon: <Laptop size={17} variant="outline" />,
             label: tr("来源"),
             title: tr("当前设备"),
-            subtitle: tr("局域网直连"),
+            subtitle: viaTunnel ? tr("SSH 隧道") : tr("局域网直连"),
           }
         : {
             icon: <Globe size={17} variant="outline" />,
@@ -149,7 +152,7 @@ export function SpeedV5({ snap, mode, modePicker, onRunningChange }: SpeedV5Prop
       : mode === "lan"
         ? {
             title: "HomeLab",
-            subtitle: has25g ? "2.5 GbE" : "GbE",
+            subtitle: viaTunnel ? (snap?.router.model ?? storeSlice.model) : has25g ? "2.5 GbE" : "GbE",
           }
         : {
             title: runner.selectedProxyNode || tr("暂无可用节点"),

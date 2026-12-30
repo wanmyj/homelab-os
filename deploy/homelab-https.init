@@ -1,0 +1,33 @@
+#!/bin/sh /etc/rc.common
+START=96
+STOP=9
+USE_PROCD=1
+
+start_service() {
+    local app=/root/hl-home
+    local run=/var/run/homelab-https
+    local gateway subnet secret
+    umask 077
+    gateway=$(jsonfilter -i "$app/site.json" -e '@.gatewayIp') || return 1
+    subnet=$(jsonfilter -i "$app/site.json" -e '@.lanSubnet') || return 1
+    printf '%s\n' "$gateway" | grep -Eq '^[0-9]+(\.[0-9]+){3}$' || return 1
+    printf '%s\n' "$subnet" | grep -Eq '^[0-9]+(\.[0-9]+){3}/([1-9]|[12][0-9]|3[0-2])$' || return 1
+    [ "$(jsonfilter -i "$app/auth.json" -e '@.enabled')" = true ] || return 1
+    secret=$(jsonfilter -i "$app/auth.json" -e '@.proxySecretHex') || return 1
+    case "$secret" in *[!0-9a-fA-F]*|'') return 1;; esac
+    [ "${#secret}" = 64 ] || return 1
+    mkdir -p "$run" && chmod 700 "$run" || return 1
+    printf 'proxy_set_header X-HL-Proxy "%s";\n' "$secret" > "$run/proxy-header.conf" || return 1
+    unset secret
+    sed -e "s|@gateway@|$gateway|g" -e "s|@subnet@|$subnet|g" "$app/https/nginx.conf.in" > "$run/nginx.conf" || return 1
+    /usr/sbin/nginx -t -p "$run/" -c "$run/nginx.conf" || return 1
+    procd_open_instance
+    procd_set_param command /usr/sbin/nginx -p "$run/" -c "$run/nginx.conf"
+    procd_set_param respawn 3600 5 0
+    procd_set_param stderr 1
+    procd_close_instance
+}
+
+stop_service() {
+    rm -f /var/run/homelab-https/proxy-header.conf
+}

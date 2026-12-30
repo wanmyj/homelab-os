@@ -81,18 +81,20 @@ type dockerStatSample struct {
 }
 
 type apClientInfo struct {
-	Ifname        string
-	UplinkNode    string
-	Band          string
-	SSID          string
-	Hostname      string
-	Online        bool
-	UptimeSec     int64
-	SignalDbm     int
-	SNR           int
-	LinkSpeedMbps int
-	RxMbps        float64
-	TxMbps        float64
-	TotalRxGB     float64
-	TotalTxGB     float64
+	StationRX, StationTX uint64
+	StationCounters      bool
+	Ifname               string
+	UplinkNode           string
+	Band                 string
+	SSID                 string
+	Hostname             string
+	Online               bool
+	UptimeSec            int64
+	SignalDbm            int
+	SNR                  int
+	LinkSpeedMbps        int
+	RxMbps               float64
+	TxMbps               float64
+	TotalRxGB            float64
+	TotalTxGB            float64
 }

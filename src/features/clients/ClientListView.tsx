@@ -109,12 +109,14 @@ function formatMobileBand(c: ClientDevice): string {
 
 function ClientTableRow({
   client: c,
+  proxyOnline,
   apNodes,
   isSelected,
   isPaused,
   onSelect,
 }: {
   client: ClientDevice;
+  proxyOnline: boolean;
   apNodes: ApRadioNode[];
   isSelected: boolean;
   isPaused: boolean;
@@ -156,7 +158,7 @@ function ClientTableRow({
         </div>
       </td>
       <td>
-        <div className="u5-mono font-medium text-[var(--u5-blue)]">{c.ip}</div>
+        <div className="u5-mono font-medium text-[var(--u5-blue)]">{c.ip || "—"}</div>
         {c.fixedIp && <div className="text-[length:var(--u5-fs-xs)] text-[var(--u5-ink-3)]">{tr("固定 IP")}</div>}
       </td>
       <td>
@@ -199,7 +201,7 @@ function ClientTableRow({
                 : "text-[var(--u5-blue)]"
           }`}
         >
-          {c.policy === "rule" ? tr("智能分流") : c.policy === "direct" ? tr("本地直连") : c.policy.toUpperCase()}
+          {!proxyOnline ? "—" : c.policy === "rule" ? tr("智能分流") : c.policy === "direct" ? tr("本地直连") : c.policy.toUpperCase()}
         </span>
       </td>
       <td className="u5-mono text-[length:var(--u5-fs-sm)]">
@@ -530,6 +532,7 @@ export function ClientListView({
                 <ClientTableRow
                   key={c.id}
                   client={c}
+                  proxyOnline={snap.mihomo.online}
                   apNodes={snap.apNodes}
                   isSelected={c.id === selectedClientId}
                   isPaused={isClientPaused(c)}

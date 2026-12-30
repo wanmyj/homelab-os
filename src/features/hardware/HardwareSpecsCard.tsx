@@ -30,6 +30,7 @@ export function HardwareSpecsCard({
       !d.name.includes("系统") &&
       d.mountPoint !== "/",
   );
+  const embedded = snap.storage.some((d) => d.interface === "eMMC");
   const io = snap.router.hardwareIo;
   const portMacCounts: Record<string, number> = {};
   if (io?.lanPorts) {
@@ -56,7 +57,7 @@ export function HardwareSpecsCard({
       value: fan?.vrmTempC ? `${fan.vrmTempC}°C` : "—",
       tone: (fan?.vrmTempC ?? 0) >= 65 ? "text-[var(--u5-warn)]" : "text-[var(--u5-ink)]",
     },
-    { label: tr("NVMe 固态"), value: nvmeDrive?.tempC ? `${nvmeDrive.tempC}°C` : "—", tone: "text-[var(--u5-ok)]" },
+    { label: nvmeDrive?.interface === "eMMC" ? "eMMC" : tr("NVMe 固态"), value: nvmeDrive?.tempC ? `${nvmeDrive.tempC}°C` : "—", tone: "text-[var(--u5-ok)]" },
     {
       label: tr("PWM 占空比"),
       value:
@@ -152,7 +153,7 @@ export function HardwareSpecsCard({
         </div>
 
         <div className="grid grid-cols-3 gap-x-4 gap-y-3 border-t border-[var(--u5-hairline)] pt-3.5">
-          {sensorRows.map((s) => (
+          {sensorRows.filter((s) => !embedded || s.label === tr("CPU 封装")).map((s) => (
             <div key={s.label}>
               <div className="text-[length:var(--u5-fs-xs)] text-[var(--u5-ink-3)]">{s.label}</div>
               <div className={`u5-mono mt-0.5 text-[length:var(--u5-fs-md)] font-semibold ${s.tone}`}>{s.value}</div>
@@ -179,9 +180,9 @@ export function HardwareSpecsCard({
         <dl className="grid grid-cols-1 gap-x-3 gap-y-2 text-[length:var(--u5-fs-sm)] min-[380px]:grid-cols-2 md:gap-x-6">
           {[
             [tr("处理器"), snap.router.cpuModel],
-            [tr("温控芯片"), fan?.chip || "ITE IT8784E"],
-            [tr("网卡阵列"), "Intel I226-V × 6"],
-            [tr("温控阈值"), fan ? tr("{0}°C 起转 / {1}°C 满速", fan.autoStartC, fan.autoFullC) : "40°C / 75°C"],
+            [tr("温控芯片"), fan?.available ? fan.chip : "—"],
+            [tr("网卡阵列"), embedded ? snap.ports.map((p) => p.id).join(" / ") : "Intel I226-V × 6"],
+            [tr("温控阈值"), fan?.available ? tr("{0}°C 起转 / {1}°C 满速", fan.autoStartC, fan.autoFullC) : "—"],
           ].map(([label, value]) => (
             <div key={label} className="flex min-w-0 flex-col gap-1 border-b border-[var(--u5-hairline)] py-1.5 md:flex-row md:items-center md:justify-between md:gap-2">
               <dt className="shrink-0 text-[var(--u5-ink-3)]">{label}</dt>
@@ -232,7 +233,7 @@ export function HardwareSpecsCard({
             )}
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {frontIoItems.map((item) => (
+            {!embedded && frontIoItems.map((item) => (
               <span
                 key={item.label}
                 className={`u5-mono inline-flex items-center gap-1.5 rounded-[var(--u5-r-xs)] border px-2 py-1 text-[length:var(--u5-fs-xs)] ${

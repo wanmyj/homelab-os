@@ -142,7 +142,7 @@ func newPolicy6State(a *Agent) *policy6State {
 		sendWOL:  sendMagicPacketUDP,
 		applyZBF: applyZoneFirewallNFT,
 	}
-	if installedRouter && dir == routerDataDir {
+	if installedRouter && dir == routerDataDir && !a.life.cfg.MonitorOnly {
 		s.command = runDeviceCommand
 	}
 	if s.devPath != "" {

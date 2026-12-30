@@ -53,6 +53,26 @@ func (a *Agent) registerRoutes(mux *http.ServeMux) {
 	(dbBridge{a}).registerDBRoutes(mux)
 	(staticRoutes{a}).register(mux)
 }
+
+// Guard the actual request before any network transaction is started.
+func monitorRequestAllowed(r *http.Request) bool {
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		switch r.URL.Path {
+		case "/api/v1/proxy-speedtest", "/api/v1/proxy-speedtest/stream", "/api/v1/mihomo/delay":
+			return false
+		}
+		return true
+	}
+	if r.Method != http.MethodPost {
+		return false
+	}
+	switch r.URL.Path {
+	case "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/lan-speed/up", "/api/v1/speedtest", "/api/v1/speed-history":
+		return true
+	}
+	return false
+}
+
 func (a *Agent) routes() http.Handler {
 	mux := http.NewServeMux()
 	a.registerRoutes(mux)
@@ -62,6 +82,10 @@ func (a *Agent) routes() http.Handler {
 	gatewaySlots, mcpSlots := make(chan struct{}, 3), make(chan struct{}, 4)
 	return securityMiddleware((authBridge{a}).middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Context().Err() != nil {
+			return
+		}
+		if a.life.cfg.MonitorOnly && !monitorRequestAllowed(r) {
+			writeAPIError(w, http.StatusForbidden, httpx.CodeForbidden, "监控模式已禁用此操作")
 			return
 		}
 		var slots chan struct{}

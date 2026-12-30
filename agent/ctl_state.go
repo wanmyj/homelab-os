@@ -70,7 +70,7 @@ func applyZoneFirewallNFT(x context.Context, r []ZoneFirewallRule, iot []string)
 }
 func newControlPlane(a *Agent) *controlPlane {
 	in := policy.NewControlPlane(policy.ControlDeps{
-		InstalledRouter: installedRouter, DeviceBookPath: dataFile(a.life.cfg.DataDir, "control-devices.json"),
+		InstalledRouter: installedRouter && !a.life.cfg.MonitorOnly, DeviceBookPath: dataFile(a.life.cfg.DataDir, "control-devices.json"),
 		Site: activeSite, StartWorker: a.startWorker, BaseContext: a.agentBaseContext, RecordAudit: a.recordAudit, Notify: a.sub.notify.publish,
 		Clients: policy.ClientMapRefs{Mu: &a.clients.mu, Aliases: &a.clients.aliases, IPToName: &a.clients.ipToName, IPToMAC: &a.clients.ipToMac, MACToIPv4: &a.clients.macToIPv4},
 		AuditInfo: func(mac string) (int64, []string) {

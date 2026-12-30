@@ -221,6 +221,13 @@ export function HardwareGlyph({
         );
 
       case "gateway":
+        if (ports?.some((p) => /^lan\d+$/i.test(p.id))) {
+          return (
+            <div className="flex gap-1 rounded-[var(--u5-r-ctrl)] bg-[var(--u5-subtle)] p-2">
+              {ports.map((p) => <span key={p.id} title={p.id} className={`h-2 w-1.5 rounded-sm ${p.status === "down" ? "bg-[var(--u5-border)]" : "bg-[var(--u5-blue)]"}`} />)}
+            </div>
+          );
+        }
         return <N150Chassis size={{xs:27, sm:35, md:86, lg:132}[size]} ports={ports} />;
 
       case "switch":

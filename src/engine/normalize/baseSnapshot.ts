@@ -175,6 +175,9 @@ export interface LiveTelemetryPayload {
   }>;
   system: {
     host: string;
+    cpuModel?: string;
+    monitorOnly?: boolean;
+    routedWan?: boolean;
     osVersion: string;
     kernelVersion?: string;
     cpuPct?: number;

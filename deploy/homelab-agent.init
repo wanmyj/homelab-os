@@ -8,6 +8,7 @@ USE_PROCD=1
 start_service() {
   procd_open_instance
   procd_set_param command /usr/local/bin/homelab-agent \
+    -monitor-only \
     -listen 127.0.0.1:4180 \
     -static /mnt/nvme-docker/apps/hl-home/dist \
     -data /mnt/nvme-docker/apps/hl-home \

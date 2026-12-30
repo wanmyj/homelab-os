@@ -33,7 +33,11 @@ func TrackedBlockDevices(site *config.SiteConfig) (primary, secondary string) {
 	if site == nil {
 		return "", ""
 	}
-	return config.BlockBaseName(site.PrimaryBlockDevice()), config.BlockBaseName(site.SecondaryBlockDevice())
+	primary = config.BlockBaseName(site.PrimaryBlockDevice())
+	if primary == "" {
+		primary = config.BlockBaseName(site.OverlayBlockDevice())
+	}
+	return primary, config.BlockBaseName(site.SecondaryBlockDevice())
 }
 
 // ReadBlockDiskStats reads /proc/diskstats (pure kernel RAM, never wakes sleeping HDDs).
@@ -221,8 +225,13 @@ func buildDiskTargets(site *config.SiteConfig, nvmeTemp, sataTemp float64, sataS
 		})
 	}
 	if ovlMount != "" {
+		id, model := "nvme-overlay", nvmeModel
+		if base := config.BlockBaseName(ovlDev); strings.HasPrefix(base, "mmcblk") {
+			id = "emmc-overlay"
+			model = stringOrDefault(ReadTrim(filepath.Join("/sys/block", base, "device/name")), "eMMC")
+		}
 		targets = append(targets, diskTargetSpec{
-			id: "nvme-overlay", name: stringOrDefault(site.StorageMounts.OverlayLabel, "系统 Overlay"), model: nvmeModel,
+			id: id, name: stringOrDefault(site.StorageMounts.OverlayLabel, "系统 Overlay"), model: model,
 			mount: ovlMount, dev: ovlDev, fs: stringOrDefault(site.StorageMounts.OverlayFS, "ext4"),
 			role: site.StorageMounts.OverlayRole, tempC: nvmeTemp, state: "active",
 		})

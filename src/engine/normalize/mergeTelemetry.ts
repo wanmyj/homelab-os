@@ -50,8 +50,13 @@ export function mergeLiveTelemetry(
   const wanPort = rawPorts.find(
     (p) => p?.wan === true && typeof p.id === "string" && p.id.trim() !== ""
   );
-  const downMbps = wanPort && wanPort.ratesValid !== false ? finiteNum(wanPort.rxMbps) : undefined;
-  const upMbps = wanPort && wanPort.ratesValid !== false ? finiteNum(wanPort.txMbps) : undefined;
+  const routed = sys.routedWan ? live.wanRates?.at(-1) : undefined;
+  const downMbps = sys.routedWan
+    ? routed && sampledAt - routed.at < 6000 ? routed.down * 8 / 1e6 : undefined
+    : wanPort && wanPort.ratesValid !== false ? finiteNum(wanPort.rxMbps) : undefined;
+  const upMbps = sys.routedWan
+    ? routed && sampledAt - routed.at < 6000 ? routed.up * 8 / 1e6 : undefined
+    : wanPort && wanPort.ratesValid !== false ? finiteNum(wanPort.txMbps) : undefined;
   const latMs = finiteNum(sys.wanLatencyMs);
 
   const cpu = finiteNum(sys.cpuPct);
@@ -77,6 +82,9 @@ export function mergeLiveTelemetry(
 
   const nextRouterRaw = {
     ...base.router,
+    model: cleanStr(sys.host) || base.router.model,
+    cpuModel: cleanStr(sys.cpuModel) || base.router.cpuModel,
+    monitorOnly: sys.monitorOnly === true,
     osVersion: (typeof sys.osVersion === "string" && sys.osVersion) || base.router.osVersion,
     kernelVersion:
       typeof sys.kernelVersion === "string" && sys.kernelVersion
@@ -145,7 +153,7 @@ export function mergeLiveTelemetry(
       name: (typeof d.name === "string" && d.name) || mount || device || idStr,
       model: (typeof d.model === "string" && d.model) || device,
       busType: "Built-in",
-      interface: isSata ? "Internal SATA 3.0" : "M.2 NVMe",
+      interface: device.includes("mmcblk") ? "eMMC" : isSata ? "Internal SATA 3.0" : "M.2 NVMe",
       mountPoint: mount,
       filesystem: (typeof d.filesystem === "string" && d.filesystem) || "ext4",
       role: (typeof d.role === "string" && d.role) || device,

@@ -1,0 +1,42 @@
+worker_processes 1;
+daemon off;
+master_process off;
+pid /var/run/homelab-https/nginx.pid;
+error_log stderr warn;
+
+events {
+    worker_connections 128;
+}
+
+http {
+    access_log off;
+    server_tokens off;
+    client_body_temp_path /var/run/homelab-https/body;
+    proxy_temp_path /var/run/homelab-https/proxy;
+    server {
+        listen @gateway@:4180 ssl;
+        server_name @gateway@;
+        ssl_certificate /root/hl-home/https/lan.crt;
+        ssl_certificate_key /root/hl-home/https/lan.key;
+        ssl_protocols TLSv1.2 TLSv1.3;
+        ssl_session_tickets off;
+        client_max_body_size 64m;
+        allow @subnet@;
+        deny all;
+        if ($http_host != "@gateway@:4180") { return 403; }
+        location / {
+            proxy_pass http://127.0.0.1:4180;
+            proxy_http_version 1.1;
+            proxy_set_header Connection "";
+            proxy_set_header Host $http_host;
+            proxy_set_header X-Forwarded-For $remote_addr;
+            proxy_set_header X-Forwarded-Proto https;
+            proxy_set_header X-Forwarded-Host $http_host;
+            proxy_set_header Forwarded "";
+            include /var/run/homelab-https/proxy-header.conf;
+            proxy_buffering off;
+            proxy_request_buffering off;
+            proxy_read_timeout 180s;
+        }
+    }
+}

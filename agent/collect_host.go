@@ -69,6 +69,9 @@ func (a *Agent) cachedWANAddress() (string, string) {
 
 func (a *Agent) readSystem(conntrackTotal int) SystemTelemetry {
 	out := SystemTelemetry{
+		CPUModel:      a.siteConfig().CPUModel,
+		MonitorOnly:   a.life.cfg.MonitorOnly,
+		RoutedWAN:     a.siteConfig().UseRoutedWAN,
 		Host:          a.siteConfig().HostDisplayName(),
 		OSVersion:     a.life.osVersion,
 		KernelVersion: a.life.kernelVersion,

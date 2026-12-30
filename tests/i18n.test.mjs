@@ -118,7 +118,7 @@ test("I18N05: nothing translates while loading before the language is set", () =
       if ((ts.isImportDeclaration(st) || ts.isExportDeclaration(st)) && st.moduleSpecifier?.text.startsWith(".")) {
         const base = resolve(root, dirname(file), st.moduleSpecifier.text);
         const hit = [base, `${base}.ts`, `${base}.tsx`].find((p) => /\.tsx?$/.test(p) && ts.sys.fileExists(p));
-        if (hit) queue.push(relative(root, hit));
+        if (hit) queue.push(relative(root, hit).replaceAll("\\", "/"));
       }
       const eager = (node) => {
         if (ts.isFunctionLike(node)) return;

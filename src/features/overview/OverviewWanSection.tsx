@@ -15,6 +15,18 @@ import { IspCarrierLogo } from "../../components/IspCarrierLogo";
 import { N150Chassis } from "../../components/N150Chassis";
 import { CapsuleSeg, DualAreaChart, VendorLatencyGrid, fmtGb, fmtMbps, fmtUptimeZh } from "../../components/v5/UniFiPrimitives";
 
+export function storageSummary(drive: NetworkSnapshot["storage"][number] | undefined, compact = false) {
+  if (!drive) return "—";
+  if (drive.interface === "eMMC") {
+    if (drive.totalGb <= 0 || drive.usedGb < 0 || drive.usedGb > drive.totalGb) return "eMMC";
+    const used = fmtGb(drive.usedGb);
+    const total = fmtGb(drive.totalGb);
+    return compact ? `eMMC ${used} / ${total}` : `eMMC ${tr("已用 {0} / {1}", used, total)}`;
+  }
+  const temp = drive.tempC && drive.tempC > 0 ? `${Math.round(drive.tempC)}°C` : "—";
+  return compact ? temp : `NVMe ${temp}`;
+}
+
 export interface OverviewChartSeries {
   down: number[];
   up: number[];
@@ -163,7 +175,7 @@ export function OverviewThroughputPanel({
           <span className="text-[length:var(--u5-fs-md)] font-semibold text-[var(--u5-ink)]">{tr("互联网实时吞吐")}</span>
           <FreshnessBadge freshness={snap.freshness} />
           <span className="u5-mono text-[length:var(--u5-fs-sm)] text-[var(--u5-ink-2)]">
-            {tr("24 小时总计")}{" "}<strong className="font-medium text-[var(--u5-ink)]">{fmtGb(total24hGb)}</strong>
+            {tr("24 小时总计")}{" "}<strong className="font-medium text-[var(--u5-ink)]">{!snap.mihomo.online && total24hGb === 0 ? "—" : fmtGb(total24hGb)}</strong>
           </span>
           <span className="u5-mono inline-flex items-center gap-3 text-[length:var(--u5-fs-sm)] font-medium">
             <span className="text-[var(--rate-up)]">↑ {fmtMbps(snap.router.wan1UpMbps)}</span>
@@ -258,7 +270,9 @@ export function OverviewWanSection({
           title={tr("查看硬件与物理网口")}
         >
           <div className="flex h-[122px] w-full items-center justify-center">
-            <N150Chassis size={212} leads ports={snap.ports} />
+            {snap.ports.some((p) => /^lan\d+$/i.test(p.id)) ? (
+              <span className="font-medium">{snap.router.model}</span>
+            ) : <N150Chassis size={212} leads ports={snap.ports} />}
           </div>
           <span className="u5-mono text-[length:var(--u5-fs-xs)] text-[var(--u5-ink-3)]">
             {tr("运行 {0}", fmtUptimeZh(snap.router.uptimeSec))}
@@ -321,7 +335,7 @@ export function OverviewWanSection({
             <div className="flex items-center justify-between gap-3 py-[3px]">
               <span className="shrink-0 whitespace-nowrap text-[var(--u5-ink-2)]">{tr("代理内核")}</span>
               <button type="button" onClick={onOpenProxy} className="u5-mono whitespace-nowrap font-medium text-[var(--u5-blue)] hover:underline">
-                {tr("{0} {1} 连接", snap.mihomo.mode === "rule" ? tr("智能分流") : snap.mihomo.mode === "global" ? tr("全局代理") : tr("全部直连"), snap.mihomo.activeConnections)}
+                {!snap.mihomo.online ? tr("离线") : tr("{0} {1} 连接", snap.mihomo.mode === "rule" ? tr("智能分流") : snap.mihomo.mode === "global" ? tr("全局代理") : tr("全部直连"), snap.mihomo.activeConnections)}
               </button>
             </div>
           </div>
@@ -372,7 +386,7 @@ export function OverviewWanSection({
           <div className="flex items-center justify-between py-0.5">
             <span className="text-[var(--u5-ink-2)]">{tr("24 小时流量")}</span>
             <span className="u5-mono font-medium text-[var(--u5-ink)]">
-              {fmtGb(total24hGb)} <span className="text-[var(--u5-ink-3)]">{tr("({0}% 代理)", proxySharePct)}</span>
+              {!snap.mihomo.online && total24hGb === 0 ? "—" : fmtGb(total24hGb)} {snap.mihomo.online && <span className="text-[var(--u5-ink-3)]">{tr("({0}% 代理)", proxySharePct)}</span>}
             </span>
           </div>
           <div className="flex items-center justify-between py-0.5">
@@ -457,7 +471,7 @@ export function OverviewWanSection({
           <div className="flex items-center justify-between gap-3 py-[2px]">
             <span className="shrink-0 whitespace-nowrap text-[var(--u5-ink-2)]">{tr("本地存储")}</span>
             <button type="button" onClick={onOpenDrive} className="u5-mono whitespace-nowrap font-medium text-[var(--u5-ink)] hover:text-[var(--u5-blue)]">
-              {nvmeDrive ? `NVMe ${typeof nvmeDrive.tempC === "number" && nvmeDrive.tempC > 0 ? `${Math.round(nvmeDrive.tempC)}°C` : "—"}` : "-"}
+              {storageSummary(nvmeDrive)}
               {sataDrive ? `  SATA ${sataDrive.state === "standby" ? tr("休眠") : typeof sataDrive.tempC === "number" && sataDrive.tempC > 0 ? `${Math.round(sataDrive.tempC)}°C` : "—"}` : ""}
             </button>
           </div>
